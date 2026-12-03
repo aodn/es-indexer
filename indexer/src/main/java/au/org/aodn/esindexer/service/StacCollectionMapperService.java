@@ -3,7 +3,6 @@ package au.org.aodn.esindexer.service;
 import au.org.aodn.cloudoptimized.model.MetadataEntity;
 import au.org.aodn.stac.model.RelationType;
 import au.org.aodn.cloudoptimized.enums.DatasetMediaType;
-import au.org.aodn.cloudoptimized.enums.MetadataKeyType;
 import au.org.aodn.cloudoptimized.service.DataAccessService;
 import au.org.aodn.esindexer.utils.AssociatedRecordsUtil;
 import au.org.aodn.esindexer.utils.*;
@@ -919,7 +918,7 @@ public abstract class StacCollectionMapperService {
                 results.add(linkModel);
 
             }
-        };
+        }
     }
 
     private List<LinkModel> getAssociatedRecords(MDMetadataType source) {
@@ -1100,18 +1099,16 @@ public abstract class StacCollectionMapperService {
                         // Some organizations didn't put license in the citation block, so now try finding in different location
                         // (other constraints)if above didn't add any values to licenses array
                         if (licenses.isEmpty()) {
-                            safeGet(legalConstraintsType::getOtherConstraints).ifPresent( otherConstraints -> {
-                                otherConstraints.forEach( otherConstraint -> {
-                                    Optional<String> licenseTitle = safeGet(() -> otherConstraint.getCharacterString().getValue().toString());
-                                    if (licenseTitle.isPresent()) {
-                                        for (var potentialKey : potentialKeys) {
-                                            if (licenseTitle.get().toLowerCase().contains(potentialKey)) {
-                                                licenses.add(licenseTitle.get());
-                                            }
+                            safeGet(legalConstraintsType::getOtherConstraints).ifPresent( otherConstraints -> otherConstraints.forEach(otherConstraint -> {
+                                Optional<String> licenseTitle = safeGet(() -> otherConstraint.getCharacterString().getValue().toString());
+                                if (licenseTitle.isPresent()) {
+                                    for (var potentialKey : potentialKeys) {
+                                        if (licenseTitle.get().toLowerCase().contains(potentialKey)) {
+                                            licenses.add(licenseTitle.get());
                                         }
                                     }
-                                });
-                            });
+                                }
+                            }));
                         }
                     }
                 }));
@@ -1269,13 +1266,11 @@ public abstract class StacCollectionMapperService {
 
         return results;
     }
-
     /**
      * Maps assets for the collection. The keys are retrieved from the data access service.
      * For cloud-optimized datasets, the key is the dataset name and the asset role is SUMMARY.
      * A collection may also have one key of type "data_index" for the list of its original NetCDF files,
      * the asset role is FILE_LIST.
-     *
      * The data access service can return both kinds of key, only one kind is mapped:
      * - uuid on the skip_co list (see IndexerSettingService): the data-index key only
      * - otherwise: the cloud-optimized keys only, or the data-index key if there is no cloud-optimized key
@@ -1284,16 +1279,17 @@ public abstract class StacCollectionMapperService {
     protected Map<String, AssetModel> mapAssetsData(MDMetadataType source) {
         String collectionId = CommonUtils.getUUID(source);
         Map<String, MetadataEntity> datasetMetadata = dataAccessService.getMetadataByUuid(collectionId);
+
         if(datasetMetadata != null && !datasetMetadata.isEmpty()) {
             // Read the list on every record, no cache, so that an update of the list is seen at once
             boolean skipCo = indexerSettingService.isSkipCo(collectionId);
-            boolean hasCloudOptimized = datasetMetadata.values().stream().anyMatch(v -> !isDataIndex(v));
-            boolean mapDataIndex = skipCo || !hasCloudOptimized;
+            boolean hasCloudOptimized = datasetMetadata.values().stream().anyMatch(v -> v.getType().isCloudOptimised());
+            boolean useDataIndex = skipCo || !hasCloudOptimized;
 
-            var entries = new HashMap<String, AssetModel>();
+            Map<String, AssetModel> entries = new HashMap<>();
             for (var entry : datasetMetadata.entrySet()) {
-                var dataIndex = isDataIndex(entry.getValue());
-                if (dataIndex != mapDataIndex) {
+                var dataIndex = entry.getValue().getType().isDataIndex();
+                if (dataIndex != useDataIndex) {
                     continue;
                 }
                 var key = entry.getKey();
@@ -1311,23 +1307,18 @@ public abstract class StacCollectionMapperService {
         }
         return null;
     }
-
-    // A key with no type, or an unknown type, is a cloud-optimized key
-    protected static boolean isDataIndex(MetadataEntity entity) {
-        return entity.getType() == MetadataKeyType.DATA_INDEX;
-    }
-
+    /**
+     * Get the media type String based on the suffix
+     * @param dname - dataset name
+     * @return - The media type string
+     */
     protected static String getMediaTypeFromDname(String dname) {
-        if (dname == null) {
-            return MediaType.APPLICATION_JSON_VALUE;
-        }
-        if (dname.endsWith(".parquet")) {
-            return DatasetMediaType.APPLICATION_PARQUET.getValue();
-        }
-        if (dname.endsWith(".zarr")) {
-            return DatasetMediaType.APPLICATION_ZARR.getValue();
-        }
-        return MediaType.APPLICATION_JSON_VALUE;
+        String ext = dname == null ? "" : dname.substring(Math.max(dname.lastIndexOf('.'), 0));
+        return switch (ext) {
+            case ".parquet" -> DatasetMediaType.APPLICATION_PARQUET.getValue();
+            case ".zarr" -> DatasetMediaType.APPLICATION_ZARR.getValue();
+            default -> MediaType.APPLICATION_JSON_VALUE;
+        };
     }
     /**
      * Special handle for MimeFileType object.
