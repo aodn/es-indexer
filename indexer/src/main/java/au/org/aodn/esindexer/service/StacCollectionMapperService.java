@@ -1297,7 +1297,7 @@ public abstract class StacCollectionMapperService {
                 entries.put(key, AssetModel.builder()
                         .role(dataIndex ? AssetModel.Role.FILE_LIST : AssetModel.Role.SUMMARY)
                         .type(dataIndex ? DatasetMediaType.APPLICATION_NETCDF_LIST.getValue() : getMediaTypeFromDname(dname))
-                        .href(null)
+                        .href(entry.getValue().getHref())
                         .title(dname)
                         .description(dataIndex ? "Original NetCDF files list" : "Summary of cloud optimized data points")
                         .build());

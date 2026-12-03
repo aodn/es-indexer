@@ -601,6 +601,7 @@ public class StacCollectionMapperServiceTest {
         String netcdfKey = "original_netcdfs";
         netcdfMetadata.setDname(netcdfKey);
         netcdfMetadata.setType(MetadataKeyType.DATA_INDEX.getValue());
+        netcdfMetadata.setHref("https://aws.com/data-index");           // A random string just to verify it works
 
         when(dataAccessService.getMetadataByUuid(eq("35234913-aa3c-48ec-b9a4-77f822f66ef8")))
                 .thenReturn(Map.of(netcdfKey, netcdfMetadata));
@@ -614,6 +615,7 @@ public class StacCollectionMapperServiceTest {
         assertEquals(DatasetMediaType.APPLICATION_NETCDF_LIST.getValue(), assets.get(netcdfKey).get("type").asText());
         assertEquals(netcdfKey, assets.get(netcdfKey).get("title").asText());
         assertEquals("Original NetCDF files list", assets.get(netcdfKey).get("description").asText());
+        assertEquals("https://aws.com/data-index", assets.get(netcdfKey).get("href").asText());
     }
 
     /**

@@ -30,6 +30,9 @@ public class MetadataEntity {
     protected String dname;
 
     @JsonIgnore
+    protected String href;
+
+    @JsonIgnore
     protected String uuid;
 
     // null if the data access service does not send "type", or sends an unknown value
@@ -49,6 +52,11 @@ public class MetadataEntity {
     @JsonProperty("uuid")
     public void setUuid(String v) {
         this.uuid = v;
+    }
+
+    @JsonProperty("href")
+    public void setHref(String v) {
+        this.href = v;
     }
 
     // Read as a string, so an unknown value does not fail the whole response
