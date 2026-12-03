@@ -39,6 +39,7 @@ import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -214,6 +215,7 @@ public class StacCollectionMapperServiceTest {
         mockMetadata.setUuid("35234913-aa3c-48ec-b9a4-77f822f66ef8");
         String mockDname = "vessel_xbt_realtime_nonqc.parquet";
         mockMetadata.setDname(mockDname);
+        mockMetadata.setType(MetadataKeyType.CLOUD_OPTIMISED.getValue());
         when(dataAccessService.getMetadataByUuid(eq("35234913-aa3c-48ec-b9a4-77f822f66ef8")))
                 .thenReturn(Map.of(mockDname, mockMetadata));
     }
@@ -567,11 +569,13 @@ public class StacCollectionMapperServiceTest {
         parquetMetadata.setUuid("35234913-aa3c-48ec-b9a4-77f822f66ef8");
         String parquetDname = "station_lucinda_jetty_hourly_wetlabs_wqm.parquet";
         parquetMetadata.setDname(parquetDname);
+        parquetMetadata.setType(MetadataKeyType.CLOUD_OPTIMISED.getValue());
 
         MetadataEntity zarrMetadata = new MetadataEntity();
         zarrMetadata.setUuid("35234913-aa3c-48ec-b9a4-77f822f66ef8");
         String zarrDname = "station_lucinda_jetty_dalec.zarr";
         zarrMetadata.setDname(zarrDname);
+        zarrMetadata.setType(MetadataKeyType.CLOUD_OPTIMISED.getValue());
 
         when(dataAccessService.getMetadataByUuid(eq("35234913-aa3c-48ec-b9a4-77f822f66ef8")))
                 .thenReturn(Map.of(parquetDname, parquetMetadata, zarrDname, zarrMetadata));
@@ -1318,5 +1322,16 @@ public class StacCollectionMapperServiceTest {
         indexerService.indexMetadata(xml);
 
         verify(expected);
+    }
+
+    @Test
+    public void verifyGetMediaTypeFromDname() {
+        assertEquals(MediaType.APPLICATION_JSON_VALUE, StacCollectionMapperService.getMediaTypeFromDname(null));
+        assertEquals(MediaType.APPLICATION_JSON_VALUE, StacCollectionMapperService.getMediaTypeFromDname(""));
+        assertEquals(MediaType.APPLICATION_JSON_VALUE, StacCollectionMapperService.getMediaTypeFromDname("no_extension"));
+        assertEquals(MediaType.APPLICATION_JSON_VALUE, StacCollectionMapperService.getMediaTypeFromDname("data.csv"));
+        assertEquals(DatasetMediaType.APPLICATION_PARQUET.getValue(), StacCollectionMapperService.getMediaTypeFromDname("data.parquet"));
+        assertEquals(DatasetMediaType.APPLICATION_PARQUET.getValue(), StacCollectionMapperService.getMediaTypeFromDname("a.b.parquet"));
+        assertEquals(DatasetMediaType.APPLICATION_ZARR.getValue(), StacCollectionMapperService.getMediaTypeFromDname("data.zarr"));
     }
 }

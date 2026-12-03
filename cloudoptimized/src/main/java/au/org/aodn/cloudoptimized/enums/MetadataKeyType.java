@@ -31,4 +31,12 @@ public enum MetadataKeyType {
         }
         return null;
     }
+
+    public boolean isDataIndex() {
+        return value.equals(DATA_INDEX.value);
+    }
+
+    public boolean isCloudOptimised() {
+        return value.equals(CLOUD_OPTIMISED.value);
+    }
 }
