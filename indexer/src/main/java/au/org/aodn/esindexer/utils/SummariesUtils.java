@@ -43,10 +43,13 @@ public class SummariesUtils {
                 continue;
             }
             safeGet(() -> liLineage.getStatement().getCharacterString().getValue().toString())
-                    .filter(statement -> !statement.isBlank())
                     .ifPresent(statements::add);
         }
-        // For a record with multiple statement entries, join the statements together as per paragraph
-        return statements.isEmpty() ? null : String.join("\n\n\n", statements);
+        if (statements.isEmpty()) {
+            return null;
+        }
+        // Preserve an explicit empty statement as "" without adding blank paragraphs.
+        statements.removeIf(String::isBlank);
+        return String.join("\n\n\n", statements);
     }
 }

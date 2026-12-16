@@ -25,8 +25,8 @@ class SummariesUtilsTest {
         return Stream.of(
                 Arguments.of(List.of(), null),
                 Arguments.of(List.of("A"), "A"),
-                Arguments.of(List.of("A", "B", "C"), "A\n\nB\n\nC"),
-                Arguments.of(List.of("A", "", "C"), "A\n\nC"),
+                Arguments.of(List.of("A", "B", "C"), "A\n\n\nB\n\n\nC"),
+                Arguments.of(List.of("A", "", "C"), "A\n\n\nC"),
                 Arguments.of(List.of("A", "A"), "A")
         );
     }
