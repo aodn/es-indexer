@@ -47,6 +47,6 @@ public class SummariesUtils {
                     .ifPresent(statements::add);
         }
         // For a record with multiple statement entries, join the statements together as per paragraph
-        return statements.isEmpty() ? null : String.join("\n\n", statements);
+        return statements.isEmpty() ? null : String.join("\n\n\n", statements);
     }
 }
